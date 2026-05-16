@@ -12,14 +12,13 @@
 <body>
     <div id="app" v-cloak>
         <div class="app-container">
-            <div class="app-header">
+            <!-- <div class="app-header">
                 <h1>免费 Markdown 转换器</h1>
-                <p>实时预览，一键下载 DOCX/PDF/HTML 文档。完美保留格式。</p>
-            </div>
+            </div> -->
             <div class="main-container">
                 <div class="panel">
                     <div class="panel-header">
-                        <span class="title">Markdown 编辑器</span>
+                        <span class="title">Markdown 转换器</span>
                         <div class="toolbar">
                             <el-button size="small" @click="openHistoryDialog">
                                 <el-icon><Clock /></el-icon>
@@ -66,7 +65,7 @@
             </div>
         </div>
 
-        <el-dialog v-model="selectDialogVisible" title="选择模板" width="700px">
+        <el-dialog v-model="selectDialogVisible" title="选择模板" width="850px">
             <div class="category-tabs">
                 <el-radio-group v-model="currentCategory" size="small">
                     <el-radio-button v-for="cat in templateCategories" :key="cat" :value="cat">{{ cat }}</el-radio-button>
