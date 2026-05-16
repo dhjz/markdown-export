@@ -275,7 +275,7 @@ function downloadFile(content, filename, mimeType) {
   URL.revokeObjectURL(url);
 }
 
-function exportAsHTML(htmlContent, cssContent) {
+function exportAsHTML(htmlContent, cssContent, filename) {
   const fullHTML = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -293,7 +293,7 @@ function exportAsHTML(htmlContent, cssContent) {
   </div>
 </body>
 </html>`;
-  downloadFile(fullHTML, 'markdown-document.html', 'text/html;charset=utf-8');
+  downloadFile(fullHTML, filename || 'markdown-document.html', 'text/html;charset=utf-8');
 }
 
 async function exportAsPDF(element, filename) {
@@ -307,7 +307,7 @@ async function exportAsPDF(element, filename) {
   await html2pdf().set(opt).from(element).save();
 }
 
-async function exportAsDocx(htmlContent, config) {
+async function exportAsDocx(htmlContent, config, filename) {
   const docxCSS = generateDocxCSS(config);
   
   let processedHTML = htmlContent;
@@ -346,7 +346,7 @@ async function exportAsDocx(htmlContent, config) {
   const url = URL.createObjectURL(converted);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'markdown-document.docx';
+  a.download = filename || 'markdown-document.docx';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

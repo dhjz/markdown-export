@@ -36,6 +36,20 @@ function extractTitleAndPreview(markdown) {
   return { title: title.slice(0, 50), preview: preview.slice(0, 100) };
 }
 
+function extractFilename(markdown) {
+  const lines = markdown.split('\n').filter(l => l.trim());
+  if (lines.length === 0) return '未命名';
+  let firstLine = lines[0].trim();
+  if (firstLine.startsWith('#')) {
+    firstLine = firstLine.replace(/^#+\s*/, '').trim();
+  }
+  firstLine = firstLine.replace(/[\\/:*?"<>|]/g, '');
+  if (firstLine.length > 20) {
+    firstLine = firstLine.slice(0, 20);
+  }
+  return firstLine || '未命名';
+}
+
 let dynamicStyleEl = null;
 
 function updateDynamicStyle(css) {
@@ -178,6 +192,7 @@ const app = Vue.createApp({
       ElementPlus.ElMessage.success('样式已应用');
     },
     async handleCopyRichText() {
+      this.saveToHistory();
       const previewEl = document.querySelector('.preview-content');
       if (previewEl) {
         const success = await copyRichText(previewEl);
@@ -191,7 +206,8 @@ const app = Vue.createApp({
     handleExportHTML() {
       const previewEl = document.querySelector('.preview-content');
       if (previewEl) {
-        exportAsHTML(this.renderedHTML, this.templateCSS);
+        const filename = extractFilename(this.markdownText) + '.html';
+        exportAsHTML(this.renderedHTML, this.templateCSS, filename);
         this.saveToHistory();
         ElementPlus.ElMessage.success('HTML 文件已下载');
       }
@@ -200,7 +216,8 @@ const app = Vue.createApp({
       const previewEl = document.querySelector('.preview-content');
       if (previewEl) {
         ElementPlus.ElMessage.info('正在生成 PDF...');
-        await exportAsPDF(previewEl, 'markdown-document.pdf');
+        const filename = extractFilename(this.markdownText) + '.pdf';
+        await exportAsPDF(previewEl, filename);
         this.saveToHistory();
         ElementPlus.ElMessage.success('PDF 文件已下载');
       }
@@ -209,7 +226,8 @@ const app = Vue.createApp({
       ElementPlus.ElMessage.info('正在生成 Word 文档...');
       try {
         const config = this.currentTemplate ? this.currentTemplate.config : this.editConfig;
-        await exportAsDocx(this.renderedHTML, config);
+        const filename = extractFilename(this.markdownText) + '.docx';
+        await exportAsDocx(this.renderedHTML, config, filename);
         this.saveToHistory();
         ElementPlus.ElMessage.success('Word 文件已下载');
       } catch (e) {
