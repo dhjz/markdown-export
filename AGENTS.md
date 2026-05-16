@@ -4,3 +4,4 @@
 - 尽量使用cdnjs源(cdnjs.cloudflare.com)
 - 工具类代码放在static/utils.js文件中
 - 主程序代码放在static/index.js文件中
+- 模板代码放在static/tpl.js文件中, 数组格式, 方便我扩展
