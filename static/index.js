@@ -1,3 +1,41 @@
+const HISTORY_STORAGE_KEY = 'md-converter-history';
+const MAX_HISTORY_DEFAULT = 15;
+
+function loadHistoryFromStorage() {
+  try {
+    const data = localStorage.getItem(HISTORY_STORAGE_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveHistoryToStorage(list, maxCount) {
+  try {
+    const trimmed = list.slice(0, maxCount);
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(trimmed));
+  } catch (e) {
+    console.error('保存历史记录失败', e);
+  }
+}
+
+function extractTitleAndPreview(markdown) {
+  const lines = markdown.split('\n').filter(l => l.trim());
+  let title = '';
+  let preview = '';
+  for (const line of lines) {
+    if (!title && line.startsWith('#')) {
+      title = line.replace(/^#+\s*/, '').trim();
+    } else if (!line.startsWith('#') && line.trim()) {
+      preview = line.trim();
+      break;
+    }
+  }
+  if (!title) title = lines[0] ? lines[0].trim().slice(0, 50) : '无标题';
+  if (!preview) preview = lines[1] ? lines[1].trim().slice(0, 100) : '';
+  return { title: title.slice(0, 50), preview: preview.slice(0, 100) };
+}
+
 let dynamicStyleEl = null;
 
 function updateDynamicStyle(css) {
@@ -18,8 +56,11 @@ const app = Vue.createApp({
       templateCSS: '',
       selectDialogVisible: false,
       editDialogVisible: false,
+      historyDialogVisible: false,
       currentCategory: '全部',
       activeCollapse: ['colors', 'fonts', 'sizes', 'spacing'],
+      historyList: [],
+      maxHistoryCount: MAX_HISTORY_DEFAULT,
       editConfig: {
         colors: {
           title: '#1a1a1a',
@@ -95,7 +136,11 @@ const app = Vue.createApp({
   methods: {
     renderMarkdown() {
       if (typeof marked !== 'undefined') {
-        this.renderedHTML = marked.parse(this.markdownText);
+        let html = marked.parse(this.markdownText);
+        if (typeof renderMath !== 'undefined') {
+          html = renderMath(html);
+        }
+        this.renderedHTML = html;
       } else {
         this.renderedHTML = this.markdownText;
       }
@@ -147,6 +192,7 @@ const app = Vue.createApp({
       const previewEl = document.querySelector('.preview-content');
       if (previewEl) {
         exportAsHTML(this.renderedHTML, this.templateCSS);
+        this.saveToHistory();
         ElementPlus.ElMessage.success('HTML 文件已下载');
       }
     },
@@ -155,6 +201,7 @@ const app = Vue.createApp({
       if (previewEl) {
         ElementPlus.ElMessage.info('正在生成 PDF...');
         await exportAsPDF(previewEl, 'markdown-document.pdf');
+        this.saveToHistory();
         ElementPlus.ElMessage.success('PDF 文件已下载');
       }
     },
@@ -162,12 +209,48 @@ const app = Vue.createApp({
       ElementPlus.ElMessage.info('正在生成 Word 文档...');
       try {
         const config = this.currentTemplate ? this.currentTemplate.config : this.editConfig;
-        exportAsDocx(this.renderedHTML, config);
+        await exportAsDocx(this.renderedHTML, config);
+        this.saveToHistory();
         ElementPlus.ElMessage.success('Word 文件已下载');
       } catch (e) {
         console.error(e);
         ElementPlus.ElMessage.error('导出失败，请重试');
       }
+    },
+    openHistoryDialog() {
+      this.historyList = loadHistoryFromStorage();
+      this.historyDialogVisible = true;
+    },
+    formatTime(timestamp) {
+      const d = new Date(timestamp);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    },
+    loadHistory(item) {
+      this.markdownText = item.content;
+      this.historyDialogVisible = false;
+      ElementPlus.ElMessage.success('已加载历史记录');
+    },
+    deleteHistory(index) {
+      this.historyList.splice(index, 1);
+      saveHistoryToStorage(this.historyList, this.maxHistoryCount);
+      ElementPlus.ElMessage.success('已删除');
+    },
+    saveToHistory() {
+      if (!this.markdownText.trim()) return;
+      let list = loadHistoryFromStorage();
+      const isDuplicate = list.some(item => item.content === this.markdownText);
+      if (isDuplicate) return;
+      const { title, preview } = extractTitleAndPreview(this.markdownText);
+      const newItem = {
+        id: Date.now(),
+        title,
+        preview,
+        content: this.markdownText,
+        timestamp: Date.now()
+      };
+      list.unshift(newItem);
+      list = list.slice(0, this.maxHistoryCount);
+      saveHistoryToStorage(list, this.maxHistoryCount);
     }
   },
   mounted() {

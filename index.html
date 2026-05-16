@@ -6,6 +6,7 @@
     <title>免费 Markdown 转换器</title>
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
     <link rel="stylesheet" href="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/element-plus/2.10.6/index.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
     <link rel="stylesheet" href="static/index.css">
 </head>
 <body>
@@ -20,6 +21,10 @@
                     <div class="panel-header">
                         <span class="title">Markdown 编辑器</span>
                         <div class="toolbar">
+                            <el-button size="small" @click="openHistoryDialog">
+                                <el-icon><Clock /></el-icon>
+                                历史记录
+                            </el-button>
                             <el-button size="small" @click="clearContent">清空</el-button>
                             <el-button size="small" @click="fillExample">填入示例</el-button>
                         </div>
@@ -76,17 +81,20 @@
                     @click="selectTemplate(tpl)"
                 >
                     <h4>{{ tpl.name }}</h4>
-                    <p>{{ tpl.preview }}</p>
+                    <div class="template-preview-sample">
+                        <div class="sample-title" :style="{ color: tpl.config.colors.title, fontFamily: tpl.config.fonts.title }">这是示例标题</div>
+                        <div class="sample-text" :style="{ color: tpl.config.colors.text, fontFamily: tpl.config.fonts.text }">这是示例的一段正文</div>
+                    </div>
                     <span class="category-tag">{{ tpl.category }}</span>
                 </div>
             </div>
         </el-dialog>
 
-        <el-dialog v-model="editDialogVisible" title="编辑模板" width="550px">
-            <el-form label-width="80px" size="small">
+        <el-dialog v-model="editDialogVisible" title="编辑模板" width="500px" class="compact-dialog">
+            <el-form label-width="70px" size="small" class="compact-form">
                 <el-collapse v-model="activeCollapse">
                     <el-collapse-item title="颜色设置" name="colors">
-                        <el-row :gutter="16">
+                        <el-row :gutter="8">
                             <el-col :span="12">
                                 <el-form-item label="标题颜色">
                                     <el-color-picker v-model="editConfig.colors.title" />
@@ -120,7 +128,7 @@
                         </el-row>
                     </el-collapse-item>
                     <el-collapse-item title="字体设置" name="fonts">
-                        <el-row :gutter="16">
+                        <el-row :gutter="8">
                             <el-col :span="12">
                                 <el-form-item label="标题字体">
                                     <el-select v-model="editConfig.fonts.title" style="width: 100%;">
@@ -145,7 +153,7 @@
                         </el-row>
                     </el-collapse-item>
                     <el-collapse-item title="字号设置 (单位: pt)" name="sizes">
-                        <el-row :gutter="16">
+                        <el-row :gutter="8">
                             <el-col :span="12">
                                 <el-form-item label="H1 字号">
                                     <el-input-number v-model="editConfig.sizes.h1" :min="12" :max="42" :step="1" style="width: 100%;" />
@@ -174,7 +182,7 @@
                         </div>
                     </el-collapse-item>
                     <el-collapse-item title="间距设置" name="spacing">
-                        <el-row :gutter="16">
+                        <el-row :gutter="8">
                             <el-col :span="12">
                                 <el-form-item label="行高">
                                     <el-input-number v-model="editConfig.spacing.lineHeight" :min="1" :max="3" :step="0.1" :precision="1" style="width: 100%;" />
@@ -193,12 +201,40 @@
                 <el-button type="primary" @click="applyEditConfig">应用</el-button>
             </template>
         </el-dialog>
+
+        <el-dialog v-model="historyDialogVisible" title="历史记录" width="650px">
+            <div class="history-settings">
+                <span class="history-label">最大保存数量：</span>
+                <el-input-number v-model="maxHistoryCount" :min="5" :max="50" size="small" style="width: 100px;" />
+                <span class="history-count">当前共 {{ historyList.length }} 条记录</span>
+            </div>
+            <div class="history-list" v-if="historyList.length > 0">
+                <div 
+                    v-for="(item, index) in historyList" 
+                    :key="item.id"
+                    class="history-item"
+                >
+                    <div class="history-item-info">
+                        <div class="history-item-title">{{ item.title || '无标题' }}</div>
+                        <div class="history-item-preview">{{ item.preview }}</div>
+                        <div class="history-item-time">{{ formatTime(item.timestamp) }}</div>
+                    </div>
+                    <div class="history-item-actions">
+                        <el-button size="small" type="primary" link @click="loadHistory(item)">加载</el-button>
+                        <el-button size="small" type="danger" link @click="deleteHistory(index)">删除</el-button>
+                    </div>
+                </div>
+            </div>
+            <el-empty v-else description="暂无历史记录" :image-size="80" />
+        </el-dialog>
     </div>
 
     <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/vue/3.5.17/vue.global.prod.js"></script>
     <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/element-plus/2.10.6/index.full.min.js"></script>
     <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/element-plus-icons-vue/2.3.2/index.iife.min.js"></script>
     <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/marked/12.0.2/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+    <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.min.js"></script>
     <script src="static/tpl.js"></script>
