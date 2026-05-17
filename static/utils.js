@@ -384,9 +384,9 @@ function generateTemplateCSS(config) {
     .preview-content p { color: ${colors.text}; font-family: ${fonts.text}; font-size: ${sizes.text}pt; line-height: ${spacing.lineHeight}; margin: 0 0 ${spacing.paragraphMargin}px 0; }
     .preview-content a { color: ${colors.link}; text-decoration: none; }
     .preview-content a:hover { text-decoration: underline; }
-    .preview-content code { font-family: ${fonts.code}; background: ${colors.codeBg}; padding: 2px 6px; border-radius: 4px; font-size: ${sizes.text - 1}pt; }
+    .preview-content code { font-family: ${fonts.code}; background: ${colors.codeBg}; padding: 2px 6px; border-radius: 4px; font-size: ${sizes.text - 1}pt; white-space: pre-wrap; }
     .preview-content pre { background: ${colors.codeBg}; padding: 16px; border-radius: 8px; overflow-x: auto; margin: 0 0 ${spacing.paragraphMargin}px 0; }
-    .preview-content pre code { background: transparent; padding: 0; }
+    .preview-content pre code { background: transparent; padding: 0; white-space: pre-wrap; }
     .preview-content blockquote { border-left: 4px solid ${colors.quoteBorder}; padding: 12px 16px; margin: 0 0 ${spacing.paragraphMargin}px 0; background: ${colors.codeBg}; border-radius: 0 8px 8px 0; }
     .preview-content blockquote p { color: ${colors.quoteColor}; margin: 0; }
     .preview-content ul, .preview-content ol { color: ${colors.text}; font-family: ${fonts.text}; font-size: ${sizes.text}pt; line-height: ${spacing.lineHeight}; margin: 0 0 ${spacing.paragraphMargin}px 0; padding-left: 24px; }
