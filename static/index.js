@@ -1,4 +1,5 @@
 const HISTORY_STORAGE_KEY = 'md-converter-history';
+const TEMPLATE_CONFIG_STORAGE_KEY = 'md-converter-template-config';
 const MAX_HISTORY_DEFAULT = 15;
 
 function loadHistoryFromStorage() {
@@ -170,7 +171,13 @@ const app = Vue.createApp({
     },
     openEditDialog() {
       if (this.currentTemplate) {
-        this.editConfig = deepClone(this.currentTemplate.config);
+        const savedConfig = this.getTemplateConfigFromStorage(this.currentTemplate.id);
+        if (savedConfig) {
+          this.editConfig = deepClone(savedConfig);
+        } else {
+          const originalTemplate = templates.find(t => t.id === this.currentTemplate.id);
+          this.editConfig = deepClone(originalTemplate ? originalTemplate.config : this.currentTemplate.config);
+        }
       } else {
         this.editConfig = deepClone(templates[0].config);
       }
@@ -178,18 +185,104 @@ const app = Vue.createApp({
     },
     selectTemplate(template) {
       this.currentTemplate = template;
-      this.editConfig = deepClone(template.config);
-      this.templateCSS = generateTemplateCSS(template.config);
+      const savedConfig = this.getTemplateConfigFromStorage(template.id);
+      if (savedConfig) {
+        this.editConfig = deepClone(savedConfig);
+        this.templateCSS = generateTemplateCSS(savedConfig);
+      } else {
+        this.editConfig = deepClone(template.config);
+        this.templateCSS = generateTemplateCSS(template.config);
+      }
       this.selectDialogVisible = false;
       ElementPlus.ElMessage.success(`已应用模板：${template.name}`);
     },
+    getTemplateConfigFromStorage(templateId) {
+      try {
+        const data = localStorage.getItem(TEMPLATE_CONFIG_STORAGE_KEY);
+        if (data) {
+          const configMap = JSON.parse(data);
+          return configMap[templateId] || null;
+        }
+      } catch (e) {
+        console.error('读取模版配置失败', e);
+      }
+      return null;
+    },
     applyEditConfig() {
       this.templateCSS = generateTemplateCSS(this.editConfig);
+      this.saveTemplateConfigToStorage();
       if (this.currentTemplate) {
         this.currentTemplate.config = deepClone(this.editConfig);
       }
       this.editDialogVisible = false;
       ElementPlus.ElMessage.success('样式已应用');
+    },
+    saveTemplateConfigToStorage() {
+      if (!this.currentTemplate) return;
+      const originalTemplate = templates.find(t => t.id === this.currentTemplate.id);
+      if (!originalTemplate) return;
+      const originalConfigStr = JSON.stringify(originalTemplate.config);
+      const currentConfigStr = JSON.stringify(this.editConfig);
+      try {
+        const data = localStorage.getItem(TEMPLATE_CONFIG_STORAGE_KEY);
+        let configMap = data ? JSON.parse(data) : {};
+        if (originalConfigStr !== currentConfigStr) {
+          configMap[this.currentTemplate.id] = this.editConfig;
+        } else {
+          delete configMap[this.currentTemplate.id];
+        }
+        if (Object.keys(configMap).length > 0) {
+          localStorage.setItem(TEMPLATE_CONFIG_STORAGE_KEY, JSON.stringify(configMap));
+        } else {
+          localStorage.removeItem(TEMPLATE_CONFIG_STORAGE_KEY);
+        }
+      } catch (e) {
+        console.error('保存模版配置失败', e);
+      }
+    },
+    loadTemplateConfigFromStorage() {
+      try {
+        const data = localStorage.getItem(TEMPLATE_CONFIG_STORAGE_KEY);
+        if (data) {
+          const configMap = JSON.parse(data);
+          for (const template of templates) {
+            const savedConfig = configMap[template.id];
+            if (savedConfig) {
+              this.currentTemplate = template;
+              this.editConfig = deepClone(savedConfig);
+              this.templateCSS = generateTemplateCSS(savedConfig);
+              return true;
+            }
+          }
+        }
+      } catch (e) {
+        console.error('加载模版配置失败', e);
+      }
+      return false;
+    },
+    resetTemplateConfig() {
+      if (!this.currentTemplate) return;
+      const originalTemplate = templates.find(t => t.id === this.currentTemplate.id);
+      if (!originalTemplate) return;
+      this.editConfig = deepClone(originalTemplate.config);
+      this.currentTemplate.config = deepClone(originalTemplate.config);
+      this.templateCSS = generateTemplateCSS(originalTemplate.config);
+      try {
+        const data = localStorage.getItem(TEMPLATE_CONFIG_STORAGE_KEY);
+        if (data) {
+          const configMap = JSON.parse(data);
+          delete configMap[this.currentTemplate.id];
+          if (Object.keys(configMap).length > 0) {
+            localStorage.setItem(TEMPLATE_CONFIG_STORAGE_KEY, JSON.stringify(configMap));
+          } else {
+            localStorage.removeItem(TEMPLATE_CONFIG_STORAGE_KEY);
+          }
+        }
+      } catch (e) {
+        console.error('重置模版配置失败', e);
+      }
+      this.editDialogVisible = false;
+      ElementPlus.ElMessage.success('已重置为默认配置');
     },
     async handleCopyRichText() {
       this.saveToHistory();
@@ -273,9 +366,12 @@ const app = Vue.createApp({
   },
   mounted() {
     if (templates && templates.length > 0) {
-      this.currentTemplate = templates[0];
-      this.editConfig = deepClone(templates[0].config);
-      this.templateCSS = generateTemplateCSS(templates[0].config);
+      const loaded = this.loadTemplateConfigFromStorage();
+      if (!loaded) {
+        this.currentTemplate = templates[0];
+        this.editConfig = deepClone(templates[0].config);
+        this.templateCSS = generateTemplateCSS(templates[0].config);
+      }
     }
     let list = loadHistoryFromStorage();
     this.markdownText = list[0]?.content || '';

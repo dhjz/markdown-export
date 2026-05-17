@@ -90,7 +90,7 @@
             </div>
         </el-dialog>
 
-        <el-dialog v-model="editDialogVisible" title="编辑模板" width="500px" class="compact-dialog">
+        <el-dialog v-model="editDialogVisible" title="编辑模板" width="600px" class="compact-dialog">
             <el-form label-width="70px" size="small" class="compact-form">
                 <el-collapse v-model="activeCollapse">
                     <el-collapse-item title="颜色设置" name="colors">
@@ -198,6 +198,7 @@
                 </el-collapse>
             </el-form>
             <template #footer>
+                <el-button @click="resetTemplateConfig">重置</el-button>
                 <el-button type="primary" @click="applyEditConfig">应用</el-button>
             </template>
         </el-dialog>
