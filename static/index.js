@@ -315,6 +315,10 @@ const app = Vue.createApp({
         ElementPlus.ElMessage.success('PDF 文件已下载');
       }
     },
+    handlePrintPDF() {
+      this.saveToHistory();
+      printPreviewContent(this.templateCSS);
+    },
     async handleExportWord() {
       ElementPlus.ElMessage.info('正在生成 Word 文档...');
       try {

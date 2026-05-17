@@ -50,9 +50,10 @@
                             <el-button size="small" @click="openSelectDialog">选择模板</el-button>
                             <el-button size="small" @click="openEditDialog">编辑模板</el-button>
                             <el-button size="small" type="success" @click="handleCopyRichText">复制富文本</el-button>
-                            <el-button size="small" type="warning" @click="handleExportWord">导出 Word</el-button>
+                            <el-button size="small" type="primary" @click="handleExportWord">导出 Word</el-button>
                             <el-button size="small" type="danger" @click="handleExportPDF">导出 PDF</el-button>
-                            <el-button size="small" type="primary" @click="handleExportHTML">导出 HTML</el-button>
+                            <el-button size="small" type="warning" @click="handleExportHTML">导出 HTML</el-button>
+                            <el-button size="small" type="danger" plain @click="handlePrintPDF">打印</el-button>
                         </div>
                     </div>
                     <div class="panel-body">

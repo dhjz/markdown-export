@@ -414,6 +414,89 @@ console.log('fullHTML', fullHTML);
   URL.revokeObjectURL(url);
 }
 
+function printPreviewContent(templateCSS) {
+  const previewEl = document.querySelector('.preview-content');
+  if (!previewEl) return;
+  
+  let printIframe = document.getElementById('print-iframe');
+  if (printIframe) {
+    document.body.removeChild(printIframe);
+  }
+  
+  printIframe = document.createElement('iframe');
+  printIframe.id = 'print-iframe';
+  printIframe.style.cssText = 'position: absolute; width: 0; height: 0; border: none; left: -9999px;';
+  document.body.appendChild(printIframe);
+  
+  const iframeDoc = printIframe.contentWindow.document;
+  
+  const allStyles = [];
+  document.querySelectorAll('style').forEach(style => {
+    allStyles.push(style.textContent);
+  });
+  document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+    allStyles.push(`@import url("${link.href}");`);
+  });
+  
+  const printStyles = `
+    @page {
+      size: A4;
+      margin: 10mm 10mm;
+    }
+    @media print {
+      html, body {
+        width: 210mm;
+        height: 297mm;
+      }
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color-adjust: exact;
+      }
+    }
+    body {
+      font-family: 'Microsoft YaHei', sans-serif;
+      background: #fff;
+      margin: 0;
+      padding: 0;
+    }
+    .preview-content {
+      padding: 0 10px;
+      line-height: 1.8;
+    }
+    ${templateCSS}
+    ${allStyles.join('\n')}
+  `;
+  
+  iframeDoc.open();
+  iframeDoc.write(`<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>打印</title>
+  <style>${printStyles}</style>
+</head>
+<body><div class="preview-content">${previewEl.innerHTML}</div></body>
+</html>`);
+  iframeDoc.close();
+  
+  ElementPlus.ElMessage({
+    message: '请在打印设置中：关闭"页眉页脚"，开启"背景图形"',
+    type: 'warning',
+    duration: 5000
+  });
+  
+  setTimeout(() => {
+    printIframe.contentWindow.focus();
+    printIframe.contentWindow.print();
+    setTimeout(() => {
+      if (printIframe && printIframe.parentNode) {
+        document.body.removeChild(printIframe);
+      }
+    }, 1000);
+  }, 500);
+}
+
 async function copyRichText(element) {
   try {
     const html = element.innerHTML;
