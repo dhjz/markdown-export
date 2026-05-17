@@ -1,3 +1,79 @@
+var prismCss = `code[class*=language-],pre[class*=language-]{color:#000;background:0 0;text-shadow:0 1px #fff;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}code[class*=language-] ::-moz-selection,code[class*=language-]::-moz-selection,pre[class*=language-] ::-moz-selection,pre[class*=language-]::-moz-selection{text-shadow:none;background:#b3d4fc}code[class*=language-] ::selection,code[class*=language-]::selection,pre[class*=language-] ::selection,pre[class*=language-]::selection{text-shadow:none;background:#b3d4fc}@media print{code[class*=language-],pre[class*=language-]{text-shadow:none}}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#f5f2f0}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#708090}.token.punctuation{color:#999}.token.namespace{opacity:.7}.token.boolean,.token.constant,.token.deleted,.token.number,.token.property,.token.symbol,.token.tag{color:#905}.token.attr-name,.token.builtin,.token.char,.token.inserted,.token.selector,.token.string{color:#690}.language-css .token.string,.style .token.string,.token.entity,.token.operator,.token.url{color:#9a6e3a;background:hsla(0,0%,100%,.5)}.token.atrule,.token.attr-value,.token.keyword{color:#07a}.token.class-name,.token.function{color:#dd4a68}.token.important,.token.regex,.token.variable{color:#e90}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}`;
+
+function highlightCode(html) {
+  if (typeof Prism === 'undefined') return html;
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = html;
+  const codeBlocks = tempDiv.querySelectorAll('pre code');
+  codeBlocks.forEach(codeEl => {
+    const langClass = Array.from(codeEl.classList).find(cls => cls.startsWith('language-'));
+    const lang = langClass ? langClass.replace('language-', '') : 'markup';
+    const text = codeEl.textContent;
+    try {
+      if (Prism.languages[lang]) {
+        codeEl.innerHTML = Prism.highlight(text, Prism.languages[lang], lang);
+      } else {
+        codeEl.innerHTML = Prism.highlight(text, Prism.languages.markup, 'markup');
+      }
+    } catch (e) {
+      console.warn('Prism highlight error:', e);
+    }
+  });
+  return tempDiv.innerHTML;
+}
+
+function highlightCodeForExport(html, config) {
+  if (typeof Prism === 'undefined') return html;
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = html;
+  const codeBlocks = tempDiv.querySelectorAll('pre code');
+  codeBlocks.forEach(codeEl => {
+    const langClass = Array.from(codeEl.classList).find(cls => cls.startsWith('language-'));
+    const lang = langClass ? langClass.replace('language-', '') : 'markup';
+    const text = codeEl.textContent;
+    try {
+      let highlighted;
+      if (Prism.languages[lang]) {
+        highlighted = Prism.highlight(text, Prism.languages[lang], lang);
+      } else {
+        highlighted = Prism.highlight(text, Prism.languages.markup, 'markup');
+      }
+      const lines = highlighted.split('\n');
+      while (lines.length > 0 && lines[lines.length - 1] === '') {
+        lines.pop();
+      }
+      const container = document.createElement('div');
+      container.style.cssText = `background:${config.colors.codeBg};padding:12px;border-radius:4px;font-family:Consolas,monospace;font-size:10pt;line-height:1.6;`;
+      lines.forEach(line => {
+        const lineDiv = document.createElement('div');
+        lineDiv.innerHTML = line || '&nbsp;';
+        container.appendChild(lineDiv);
+      });
+      codeEl.parentNode.replaceChild(container, codeEl);
+    } catch (e) {
+      console.warn('Prism highlight error:', e);
+    }
+  });
+  tempDiv.querySelectorAll('pre').forEach(pre => {
+    if (!pre.querySelector('div')) {
+      const text = pre.textContent;
+      const lines = text.split('\n');
+      while (lines.length > 0 && lines[lines.length - 1] === '') {
+        lines.pop();
+      }
+      const container = document.createElement('div');
+      container.style.cssText = `background:${config.colors.codeBg};padding:12px;border-radius:4px;font-family:Consolas,monospace;font-size:10pt;line-height:1.6;`;
+      lines.forEach(line => {
+        const lineDiv = document.createElement('div');
+        lineDiv.textContent = line || ' ';
+        container.appendChild(lineDiv);
+      });
+      pre.parentNode.replaceChild(container, pre);
+    }
+  });
+  return tempDiv.innerHTML;
+}
+
 function handleMathML(el) {
   el.querySelectorAll('.katex-mathml').forEach(ele => ele.style.position = 'relative');
   el.querySelectorAll('.katex-html').forEach(ele => ele.remove());
@@ -280,6 +356,7 @@ function getContentBounds(imageData) {
 function generateTemplateCSS(config) {
   const { colors, fonts, sizes, spacing } = config;
   return `
+    ${prismCss}
     .preview-content h1 { color: ${colors.title}; font-family: ${fonts.title}; font-size: ${sizes.h1}pt; margin: 24px 0 16px 0; font-weight: 600; }
     .preview-content h2 { color: ${colors.title}; font-family: ${fonts.title}; font-size: ${sizes.h2}pt; margin: 20px 0 12px 0; font-weight: 600; }
     .preview-content h3 { color: ${colors.title}; font-family: ${fonts.title}; font-size: ${sizes.h3}pt; margin: 16px 0 10px 0; font-weight: 600; }
@@ -437,6 +514,10 @@ async function exportAsDocx(htmlContent, config, filename) {
     processedHTML = await convertMathToImages(processedHTML);
   }
   
+  // if (typeof highlightCodeForExport !== 'undefined') {
+  //   processedHTML = highlightCodeForExport(processedHTML, config);
+  // } else {
+  // }
   processedHTML = preprocessHTMLForDocx(processedHTML, config);
   
   const fullHTML = `<!DOCTYPE html>

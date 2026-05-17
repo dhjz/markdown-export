@@ -155,6 +155,9 @@ const app = Vue.createApp({
         if (typeof renderMath !== 'undefined') {
           html = renderMath(html);
         }
+        if (typeof highlightCode !== 'undefined') {
+          html = highlightCode(html);
+        }
         this.renderedHTML = html;
       } else {
         this.renderedHTML = this.markdownText;
