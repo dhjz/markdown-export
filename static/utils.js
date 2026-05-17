@@ -75,6 +75,61 @@ function preprocessHTMLForDocx(html, config) {
     hr.parentNode.removeChild(hr);
   });
   
+  const { colors } = config;
+  
+  tempDiv.querySelectorAll('pre').forEach(pre => {
+    const codeEl = pre.querySelector('code');
+    const textContent = codeEl ? codeEl.textContent : pre.textContent;
+    let lines = textContent.split('\n');
+    while (lines.length > 0 && lines[lines.length - 1] === '') {
+      lines.pop();
+    }
+    const table = document.createElement('table');
+    table.style.cssText = `border-collapse:collapse; margin:0 0 12px 0; background:${colors.codeBg};`;
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.style.cssText = 'padding:8px 12px;';
+    lines.forEach((line, index) => {
+      const lineDiv = document.createElement('div');
+      lineDiv.style.cssText = 'font-family:Consolas,monospace; font-size:10pt; line-height:1.6;';
+      const processedLine = line.replace(/ /g, '&nbsp;').replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
+      lineDiv.innerHTML = processedLine || '&nbsp;';
+      td.appendChild(lineDiv);
+    });
+    tr.appendChild(td);
+    table.appendChild(tr);
+    pre.parentNode.replaceChild(table, pre);
+  });
+  
+  tempDiv.querySelectorAll('blockquote').forEach(blockquote => {
+    const table = document.createElement('table');
+    table.style.cssText = `border-collapse:collapse; margin:0 0 12px 0; background:${colors.codeBg};`;
+    const tr = document.createElement('tr');
+    const borderTd = document.createElement('td');
+    borderTd.style.cssText = `width:4px; background:${colors.quoteBorder}; padding:0;`;
+    borderTd.innerHTML = '&nbsp;';
+    const contentTd = document.createElement('td');
+    contentTd.style.cssText = 'padding:8px 12px; vertical-align:top;';
+    const paragraphs = blockquote.querySelectorAll('p');
+    if (paragraphs.length > 0) {
+      paragraphs.forEach((p, idx) => {
+        const newP = document.createElement('p');
+        newP.style.cssText = `margin:0; color:${colors.quoteColor};`;
+        newP.innerHTML = p.innerHTML;
+        contentTd.appendChild(newP);
+      });
+    } else {
+      const p = document.createElement('p');
+      p.style.cssText = `margin:0; color:${colors.quoteColor};`;
+      p.innerHTML = blockquote.innerHTML;
+      contentTd.appendChild(p);
+    }
+    tr.appendChild(borderTd);
+    tr.appendChild(contentTd);
+    table.appendChild(tr);
+    blockquote.parentNode.replaceChild(table, blockquote);
+  });
+  
   return tempDiv.innerHTML;
 }
 
@@ -263,8 +318,8 @@ function generateDocxCSS(config) {
     p { color: ${colors.text}; font-family: ${fonts.text}; font-size: ${sizes.text}pt; line-height: ${spacing.lineHeight}; margin: 0 0 ${spacing.paragraphMargin}px 0; }
     a { color: ${colors.link}; text-decoration: underline; }
     code { font-family: ${fonts.code}; background: ${colors.codeBg}; padding: 2px 6px; font-size: ${sizes.text - 1}pt; }
-    pre { background: ${colors.codeBg}; padding: 16px; margin: 0 0 ${spacing.paragraphMargin}px 0; }
-    pre code { background: transparent; padding: 0; }
+    pre { background: ${colors.codeBg}; padding: 16px; margin: 0 0 ${spacing.paragraphMargin}px 0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
+    pre code { background: transparent; padding: 0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; display: block; }
     blockquote { border-left: 4px solid ${colors.quoteBorder}; padding: 12px 16px; margin: 0 0 ${spacing.paragraphMargin}px 0; background: ${colors.codeBg}; }
     blockquote p { color: ${colors.quoteColor}; margin: 0; }
     table { border-collapse: collapse; width: 100%; margin: 0 0 ${spacing.paragraphMargin}px 0; font-size: ${sizes.text}pt; }
