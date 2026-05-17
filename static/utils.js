@@ -1,3 +1,8 @@
+function handleMathML(el) {
+  el.querySelectorAll('.katex-mathml').forEach(ele => ele.style.position = 'relative');
+  el.querySelectorAll('.katex-html').forEach(ele => ele.remove());
+}
+
 function renderMath(html) {
   if (typeof katex === 'undefined') return html;
   html = html.replace(/\$\$([\s\S]+?)\$\$/g, (match, tex) => {
@@ -478,6 +483,9 @@ function printPreviewContent(templateCSS) {
 </head>
 <body><div class="preview-content">${previewEl.innerHTML}</div></body>
 </html>`);
+  
+  handleMathML(iframeDoc.body);
+   
   iframeDoc.close();
   
   ElementPlus.ElMessage({
