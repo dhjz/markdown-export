@@ -63,6 +63,10 @@ function preprocessHTMLForDocx(html, config) {
   });
   
   tempDiv.querySelectorAll('hr').forEach(hr => {
+    const div = document.createElement('div');
+    div.style = 'width:100%; height:0.01cm; background:#cccccc; font-size:0.01cm; line-height:0.01cm; overflow:hidden;';
+    div.innerHTML = '&nbsp;';
+    hr.parentNode.insertBefore(div, hr);
     hr.parentNode.removeChild(hr);
   });
   
@@ -114,7 +118,11 @@ async function convertMathToImages(html) {
     
     const mathBlocks = tempDiv.querySelectorAll('.math-block');
     const mathInlines = tempDiv.querySelectorAll('.math-inline');
-    const mathElements = [...mathBlocks, ...mathInlines];
+    console.log(mathInlines);
+    mathInlines.forEach(el => {
+      el.querySelector('.katex-mathml')?.remove();
+    });
+    const mathElements = [...mathBlocks]; // , ...mathInlines
     
     if (mathElements.length === 0) {
       document.body.removeChild(tempDiv);
@@ -124,12 +132,12 @@ async function convertMathToImages(html) {
     
     let completed = 0;
     const total = mathElements.length;
-    
+    let scale = 3;
     mathElements.forEach((el, index) => {
       setTimeout(() => {
         html2canvas(el, {
           backgroundColor: '#ffffff',
-          scale: 2,
+          scale: scale,
           logging: false
         }).then(canvas => {
           const ctx = canvas.getContext('2d');
@@ -153,8 +161,8 @@ async function convertMathToImages(html) {
             const imgSrc = croppedCanvas.toDataURL('image/png', 1.0);
             const img = document.createElement('img');
             img.src = imgSrc;
-            img.width = Math.round(croppedCanvas.width / 2);
-            img.height = Math.round(croppedCanvas.height / 2);
+            img.width = Math.round(croppedCanvas.width / scale);
+            img.height = Math.round(croppedCanvas.height / scale);
             img.style.verticalAlign = 'middle';
             if (el.classList.contains('math-block')) {
               img.style.display = 'block';
@@ -332,14 +340,14 @@ async function exportAsDocx(htmlContent, config, filename) {
   ${processedHTML}
 </body>
 </html>`;
-
+console.log('fullHTML', fullHTML);
   const converted = htmlDocx.asBlob(fullHTML, {
     orientation: 'portrait',
     margins: {
       top: 1440,
-      right: 1800,
+      right: 1440,
       bottom: 1440,
-      left: 1800
+      left: 1440
     }
   });
 

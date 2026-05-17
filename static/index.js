@@ -277,6 +277,8 @@ const app = Vue.createApp({
       this.editConfig = deepClone(templates[0].config);
       this.templateCSS = generateTemplateCSS(templates[0].config);
     }
+    let list = loadHistoryFromStorage();
+    this.markdownText = list[0]?.content || '';
   }
 });
 
