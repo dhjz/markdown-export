@@ -159,10 +159,20 @@ const app = Vue.createApp({
         if (typeof highlightCode !== 'undefined') {
           html = highlightCode(html);
         }
+        html = this.addTargetBlankToLinks(html);
         this.renderedHTML = html;
       } else {
         this.renderedHTML = this.markdownText;
       }
+    },
+    addTargetBlankToLinks(html) {
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = html;
+      tempDiv.querySelectorAll('a').forEach(a => {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+      });
+      return tempDiv.innerHTML;
     },
     clearContent() {
       this.markdownText = '';
