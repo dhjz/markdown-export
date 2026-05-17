@@ -110,12 +110,13 @@ var templates = [
 - **Prism.js** - 代码语法高亮
 - **html-docx-js** - HTML 转 Word 文档
 
-## 浏览器支持
+# 其他说明
+- 页面效果图见`appimg`目录
+- <img src="https://gcore.jsdelivr.net/gh/dhjz/markdown-export@master/appimg/app1.jpg" style="width: 340px;"/>
+- <img src="https://gcore.jsdelivr.net/gh/dhjz/markdown-export@master/appimg/app2.jpg" style="width: 340px;"/>
 
-- Chrome (推荐)
-- Firefox
-- Edge
-- Safari
+- 项目地址: [https://github.com/dhjz/markdown-export]( https://github.com/dhjz/markdown-export)  
+- 预览地址: [https://dhjz.github.io/markdown-export/](https://dhjz.github.io/markdown-export/)
 
 ## 许可证
 
