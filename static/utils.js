@@ -305,14 +305,67 @@ function exportAsHTML(htmlContent, cssContent, filename) {
 }
 
 async function exportAsPDF(element, filename) {
+  const avoidBreakSelectors = 'p, h1, h2, h3, h4, h5, h6, table, pre, blockquote, ul, ol, img, .math-block';
+  const elements = element.querySelectorAll(avoidBreakSelectors);
+  const originalStyles = [];
+  
+  elements.forEach(el => {
+    originalStyles.push({
+      el: el,
+      breakInside: el.style.breakInside,
+      pageBreakInside: el.style.pageBreakInside
+    });
+    el.style.breakInside = 'avoid';
+    el.style.pageBreakInside = 'avoid';
+  });
+  
+  const liElements = element.querySelectorAll('li');
+  liElements.forEach(el => {
+    originalStyles.push({
+      el: el,
+      breakInside: el.style.breakInside,
+      pageBreakInside: el.style.pageBreakInside
+    });
+    el.style.breakInside = 'avoid';
+    el.style.pageBreakInside = 'avoid';
+  });
+  
+  const trElements = element.querySelectorAll('tr');
+  trElements.forEach(el => {
+    originalStyles.push({
+      el: el,
+      breakInside: el.style.breakInside,
+      pageBreakInside: el.style.pageBreakInside
+    });
+    el.style.breakInside = 'avoid';
+    el.style.pageBreakInside = 'avoid';
+  });
+  
   const opt = {
     margin: [10, 10, 10, 10],
     filename: filename,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    html2canvas: { 
+      scale: 2, 
+      useCORS: true,
+      scrollY: 0,
+      scrollX: 0
+    },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { 
+      mode: ['avoid-all', 'css', 'legacy'],
+      avoid: avoidBreakSelectors
+    }
   };
-  await html2pdf().set(opt).from(element).save();
+  
+  try {
+    await html2pdf().set(opt).from(element).save();
+  } finally {
+    originalStyles.forEach(item => {
+      item.el.style.breakInside = item.breakInside;
+      item.el.style.pageBreakInside = item.pageBreakInside;
+    });
+  }
 }
 
 async function exportAsDocx(htmlContent, config, filename) {
