@@ -1,5 +1,6 @@
 const HISTORY_STORAGE_KEY = 'md-converter-history';
 const TEMPLATE_CONFIG_STORAGE_KEY = 'md-converter-template-config';
+const LAST_TEMPLATE_ID_STORAGE_KEY = 'md-converter-last-template-id';
 const MAX_HISTORY_DEFAULT = 15;
 
 function loadHistoryFromStorage() {
@@ -188,6 +189,7 @@ const app = Vue.createApp({
     },
     selectTemplate(template) {
       this.currentTemplate = template;
+      localStorage.setItem(LAST_TEMPLATE_ID_STORAGE_KEY, template.id);
       const savedConfig = this.getTemplateConfigFromStorage(template.id);
       if (savedConfig) {
         this.editConfig = deepClone(savedConfig);
@@ -373,11 +375,27 @@ const app = Vue.createApp({
   },
   mounted() {
     if (templates && templates.length > 0) {
-      const loaded = this.loadTemplateConfigFromStorage();
-      if (!loaded) {
-        this.currentTemplate = templates[0];
-        this.editConfig = deepClone(templates[0].config);
-        this.templateCSS = generateTemplateCSS(templates[0].config);
+      const lastTemplateId = localStorage.getItem(LAST_TEMPLATE_ID_STORAGE_KEY);
+      let initialTemplate = null;
+      if (lastTemplateId) {
+        initialTemplate = templates.find(t => t.id === parseInt(lastTemplateId));
+      }
+      if (!initialTemplate) {
+        const loaded = this.loadTemplateConfigFromStorage();
+        if (!loaded) {
+          initialTemplate = templates[0];
+        }
+      }
+      if (initialTemplate) {
+        this.currentTemplate = initialTemplate;
+        const savedConfig = this.getTemplateConfigFromStorage(initialTemplate.id);
+        if (savedConfig) {
+          this.editConfig = deepClone(savedConfig);
+          this.templateCSS = generateTemplateCSS(savedConfig);
+        } else {
+          this.editConfig = deepClone(initialTemplate.config);
+          this.templateCSS = generateTemplateCSS(initialTemplate.config);
+        }
       }
     }
     let list = loadHistoryFromStorage();

@@ -101,6 +101,7 @@ function renderMath(html) {
 }
 
 function preprocessHTMLForDocx(html, config) {
+  const { colors } = config;
   const tempDiv = document.createElement('div');
   tempDiv.innerHTML = html;
   
@@ -145,13 +146,11 @@ function preprocessHTMLForDocx(html, config) {
   
   tempDiv.querySelectorAll('hr').forEach(hr => {
     const div = document.createElement('div');
-    div.style = 'width:100%; height:0.01cm; background:#cccccc; font-size:0.01cm; line-height:0.01cm; overflow:hidden;';
+    div.style = `width:100%; height:0.01cm; background:${colors.quoteBorder}; font-size:0.01cm; line-height:0.01cm; overflow:hidden;`;
     div.innerHTML = '&nbsp;';
     hr.parentNode.insertBefore(div, hr);
     hr.parentNode.removeChild(hr);
   });
-  
-  const { colors } = config;
   
   tempDiv.querySelectorAll('pre').forEach(pre => {
     const codeEl = pre.querySelector('code');
